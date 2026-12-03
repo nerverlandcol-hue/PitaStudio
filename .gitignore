@@ -1,0 +1,6 @@
+publish_config.json
+build/
+dist/
+*.spec
+__pycache__/
+err.txt
