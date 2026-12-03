@@ -10,7 +10,7 @@ $src = $src -replace 'VERSION = "[^"]*"', "VERSION = `"$Version`""
 [IO.File]::WriteAllText("$PSScriptRoot\pitastudio.py", $src, $utf8)
 
 Write-Host "Compilando PitaStudio v$Version ..."
-python -m PyInstaller --noconfirm --onefile --windowed --name "PitaStudio" --icon pitastudio.ico --add-data "ui.html;." pitastudio.py --log-level WARN
+python -m PyInstaller --noconfirm --onefile --windowed --name "PitaStudio" --icon pitastudio.ico --add-data "ui.html;." --add-data "assets;assets" --splash assets\splash.png pitastudio.py --log-level WARN
 if ($LASTEXITCODE -ne 0) { throw "Fallo la compilacion" }
 
 Write-Host ""

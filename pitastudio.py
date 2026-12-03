@@ -2,6 +2,7 @@
 PitaStudio - Un clic para salir en vivo en OBS (Kick) + TikTok LIVE Studio
 y abrir los chats de Kick y TikTok.
 """
+import base64
 import ctypes
 import ctypes.wintypes as wt
 import json
@@ -18,7 +19,7 @@ import urllib.request
 import webview
 
 # ---------------------------------------------------------------- Versión / actualizaciones
-VERSION = "1.0.0"
+VERSION = "1.0.1"
 UPDATE_REPO = "nerverlandcol-hue/PitaStudio"          # "usuario/repositorio" en GitHub (releases públicos)
 ASSET_NAME = "PitaStudio.exe"
 
@@ -688,10 +689,39 @@ def main():
     api = Api(engine)
     with open(resource("ui.html"), "r", encoding="utf-8") as f:
         html = f.read()
-    win = webview.create_window("PitaStudio", html=html, js_api=api, width=1060, height=700,
+    for key, name in (("%LOGO%", "logo_ps.png"), ("%LOGO_P%", "logo_p.png"), ("%LOGO_S%", "logo_s.png")):
+        try:
+            with open(resource(os.path.join("assets", name)), "rb") as f:
+                html = html.replace(key, "data:image/png;base64," + base64.b64encode(f.read()).decode())
+        except OSError:
+            html = html.replace(key, "")
+    win =webview.create_window("PitaStudio", html=html, js_api=api, width=1060, height=700,
                                 min_size=(940, 640), frameless=True, easy_drag=False,
                                 background_color="#07070c")
     api._win = win
+
+    def close_native_splash():
+        # imagen de carga que muestra el .exe mientras se descomprime (PyInstaller --splash)
+        try:
+            import pyi_splash
+            if pyi_splash.is_alive():
+                pyi_splash.close()
+        except Exception:
+            pass
+        # al cerrarse la imagen de carga Windows deja la app detrás: traerla al frente
+        try:
+            exe = os.path.basename(sys.executable)
+            for hwnd in find_windows(exe_name=exe, title_contains="PitaStudio"):
+                pid = wt.DWORD()
+                user32.GetWindowThreadProcessId(hwnd, ctypes.byref(pid))
+                if pid.value == os.getpid():
+                    user32.SetWindowPos(hwnd, -1, 0, 0, 0, 0, 0x0001 | 0x0002)   # topmost
+                    bring_to_front(hwnd)
+                    user32.SetWindowPos(hwnd, -2, 0, 0, 0, 0, 0x0001 | 0x0002)   # quitar topmost
+                    break
+        except Exception:
+            pass
+    win.events.loaded += close_native_splash
     webview.start(gui="edgechromium", debug=False)
 
 
